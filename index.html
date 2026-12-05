@@ -233,6 +233,23 @@ button:active{transform:scale(.98)}
 .listhead .seg button{min-width:40px;padding:0 6px}
 .tank.air-b{margin-left:0}
 .listhead .seg{margin-left:auto}
+/* Mehr Luft oben, Inhalt mittig */
+header{padding-top:calc(max(6px,env(safe-area-inset-top)) + 10px);padding-bottom:12px}
+header h1{font-size:17px;letter-spacing:.01em}
+header svg{width:18px;height:18px}
+main{padding-top:18px;padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 6px))}
+.view{gap:12px}
+.view::before{content:"";margin-top:auto}
+.view>.btns{margin-top:auto}
+.tank-b{width:auto!important;display:flex!important;align-items:center;gap:6px;padding:0 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.tank-b svg{width:20px;height:20px;flex:none}
+.row.med .mini{right:108px;height:58px;width:92px;opacity:.9}
+.listhead .tank-b{margin-left:auto}
+/* Spritzengrafik als eigene Spalte, kein Überlappen */
+#vS .rows .row.med{grid-template-columns:minmax(0,1fr) auto auto;column-gap:8px}
+.row.med .mini{position:static!important;transform:none!important;grid-column:2;grid-row:1/3;width:84px!important;height:54px!important;color:color-mix(in srgb,var(--c) 65%,var(--ink))!important;opacity:1!important}
+#vS .rows .row.med .v{grid-column:3}
+.row.med .r{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -269,7 +286,7 @@ button:active{transform:scale(.98)}
 <template id="syrSvg"><svg viewBox="0 0 360 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
   <g stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
     <!-- Ausgang Richtung Patient -->
-    <path d="M14 150h38"/><path d="M8 144l-6 6 6 6"/>
+    <path d="M44 142v16"/>
     <!-- 3-Wege-Hahn -->
     <rect x="52" y="140" width="40" height="20" rx="4"/><circle cx="72" cy="150" r="9"/>
     <path d="M72 150l18-26" stroke-width="5"/><path d="M72 140V120"/>
@@ -288,13 +305,12 @@ button:active{transform:scale(.98)}
     <g stroke-width="1.5"><path d="M82 50h-6M82 60h-4M82 70h-6M82 80h-4M82 90h-6"/></g>
   </g>
   <g fill="currentColor" font-size="15" font-weight="700">
-    <text x="192" y="204" text-anchor="middle">10 ml: Standard aufziehen</text>
+    <text x="192" y="204" text-anchor="middle">10 ml: Standard aufziehen</text><text x="46" y="182" font-size="13" font-weight="600">verschlossen</text>
     <text x="96" y="58">1 ml / 2 ml:</text><text x="96" y="76">genau dosieren</text>
     <text x="96" y="122">3-Wege-Hahn</text>
-    <text x="6" y="178" font-size="13" font-weight="600">zum Patienten</text>
   </g>
 </svg></template>
-<template id="tankTpl"><h2>Spritzentankstelle</h2><div class="tankfig"><span id="tankSvgSlot"></span></div><p>Medikament wie gewohnt in der 10-ml-Spritze aufziehen. Über den 3-Wege-Hahn die benötigte Menge in eine 1-ml- oder 2-ml-Spritze umfüllen und damit genau dosieren.</p></template>
+<template id="tankTpl"><h2>Spritzen-Tankstelle</h2><div class="tankfig"><span id="tankSvgSlot"></span></div><p>Medikament wie gewohnt in der 10-ml-Spritze aufziehen. Über den 3-Wege-Hahn die benötigte Menge in eine 1-ml- oder 2-ml-Spritze umfüllen und damit genau dosieren.</p><p><b>Der 3-Wege-Hahn dient nur zum Vorbereiten der Spritze und wird nicht am Zugang angeschlossen.</b></p></template>
 
 <script>
 {
@@ -311,8 +327,8 @@ const MEDS = {
 };
 /* Tubus mit Cuff (Annahme): < 1 J 3,0 · 1 bis < 2 J 3,5 · ab 2 J Alter/4 + 3,5 */
 const tube=m=>{ if(m<12) return 3.0; if(m<24) return 3.5; return Math.min(7.5,Math.round((m/12/4+3.5)*2)/2); };
-/* Larynxmaske nach Gewicht (Annahme: i-gel-Farbcode) */
-const LMA=[[5,'1','2–5 kg','Rosa','#f4a6c6'],[12,'1,5','5–12 kg','Hellblau','#9fd3f0'],[25,'2','10–25 kg','Grau','#9aa0a6'],[35,'2,5','25–35 kg','Weiß','#ffffff'],[60,'3','30–60 kg','Gelb','#f5d33b'],[90,'4','50–90 kg','Grün','#3aa655'],[999,'5','über 90 kg','Orange','#f28c28']];
+/* Larynxmaske nach Herstellerangaben Ambu AuraGain: [bis kg, Größe, Gewichtsbereich, max. Tubus-ID durch die Maske] */
+const LMA=[[5,'1','unter 5 kg','3,5'],[10,'1½','5–10 kg','4,0'],[20,'2','10–20 kg','5,0'],[30,'2½','20–30 kg','5,5'],[50,'3','30–50 kg','6,5'],[70,'4','50–70 kg','7,5'],[100,'5','70–100 kg','8,0'],[1e9,'6','über 100 kg','8,0']];
 const lmaFor=kg=>LMA.find(x=>kg<x[0]);
 
 /* ===== Alter ↔ Gewicht (APLS) ===== */
@@ -400,25 +416,24 @@ function hypStep(){
   return `${sumBar(3)}<h2 class="q">Narkotikum wählen</h2><div class="opts">${b('prop')}${b('esk')}</div><div class="btns one"><button type="button" class="back" data-back>Zurück</button></div>`;
 }
 const SYR_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14h11v4H4zM15 16h4M19 13v6M4 14v4M7 14v4M10 14v4M8 14V6M6 6h4M8 3v3"/></svg>';
-const TANK=['fent','roc','epi'];
 let airHtml='';
-const MINI='<svg viewBox="0 6 336 180"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M14 150h38"/><rect x="52" y="140" width="40" height="20" rx="4"/><path d="M72 150l18-26"/><path d="M72 140V104"/><path d="M92 150h20"/><rect x="112" y="128" width="160" height="44" rx="6"/><rect x="112" y="128" width="112" height="44" rx="6" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="M224 129v42"/><path d="M272 118v64"/><path d="M224 150h86"/><path d="M310 132v36"/><rect x="62" y="40" width="20" height="64" rx="4"/><rect x="62" y="78" width="20" height="26" rx="3" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="M72 78V14"/><path d="M60 14h24"/></g></svg>';
+const MINI=small=>`<svg viewBox="30 -4 300 196"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M44 142v16"/><rect x="52" y="140" width="40" height="20" rx="4"/><path d="M72 150l18-26"/><path d="M72 140V104"/><path d="M92 150h20"/><rect x="112" y="122" width="160" height="56" rx="6"/><path d="M272 112v76"/><path d="M272 150h38"/><path d="M310 130v40"/><rect x="62" y="40" width="20" height="64" rx="4"/><rect x="62" y="78" width="20" height="26" rx="3" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="M72 78V14"/><path d="M60 14h24"/></g><g fill="currentColor" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-weight="800"><text x="192" y="166" font-size="46" text-anchor="middle">10 ml</text><text x="96" y="86" font-size="50">${small} ml</text></g></svg>`;
 function summary(){
   const c=calc(), kg=c.kg, keys=['fent',hyp,'roc','epi'];
   const rows=keys.map(k=>{const m=MEDS[k],pk=m.fixed??sel[k];
     if(!pk) return `<div class="row off med" style="--c:${m.col}"><span class="n">${m.name}</span><span class="r">nicht gegeben</span><span class="v">–</span></div>`;
     const t=total(m,pk,kg),ml=t/m.conc,on=showMl[k];
-    return `<button type="button" class="row med" style="--c:${m.col}" data-row="${k}">${TANK.includes(k)?`<span class="mini" aria-hidden="true">${MINI}</span>`:''}<span class="n">${m.name} <span class="pkg">${nf(pk,2)} ${m.unit}/kg${m.round&&Math.abs(t/kg-pk)>0.05?' ↑':''}</span></span><span class="r">${m.syr}</span><span class="v">${on?fmtMl(ml):nf(t,1)+' '+m.unit}</span></button>`;}).join('');
+    return `<button type="button" class="row med" style="--c:${m.col}" data-row="${k}">${ml<=2+1e-9?`<span class="mini" aria-hidden="true">${MINI(ml<=1+1e-9?1:2)}</span>`:''}<span class="n">${m.name} <span class="pkg">${nf(pk,2)} ${m.unit}/kg${m.round&&Math.abs(t/kg-pk)>0.05?' ↑':''}</span></span><span class="r">${m.syr}</span><span class="v">${on?fmtMl(ml):nf(t,1)+' '+m.unit}</span></button>`;}).join('');
   const l=lmaFor(kg), tb=tube(c.months);
   airHtml=`  <h2>Atemweg</h2>
   <div class="air">
     <div><span class="k">Tubus mit Cuff</span><b>${nf(tb,1).includes(',')?nf(tb,1):nf(tb,1)+',0'}</b> <span class="u">mm ID</span><small>${c.ageIsEst?'aus geschätztem Alter':'Alter/4 + 3,5'}</small></div>
-    <div><span class="k">Larynxmaske</span><b>Gr. ${l[1]}</b> <span class="lma" style="background:${l[4]}"></span><small>${l[3]} · i-gel ${l[2]}</small></div>
+    <div><span class="k">Larynxmaske (Ambu)</span><b>Gr. ${l[1]}</b><small>${l[2]} · max. Tubus ${l[3]} mm</small></div>
   </div>
-  <p class="hint" style="text-align:left"><span class="tag est">Annahme, prüfen</span> Tubus mit Cuff: unter 1 J 3,0, 1–2 J 3,5, danach Alter/4 + 3,5. Larynxmaske nach i-gel-Gewichtsklassen.</p>`;
+  <p class="hint" style="text-align:left"><span class="tag est">Annahme, prüfen</span> Tubus mit Cuff: unter 1 J 3,0, 1–2 J 3,5, danach Alter/4 + 3,5. Larynxmaske nach Ambu AuraGain-Herstellerangaben.</p>`;
   const allMl=keys.filter(k=>MEDS[k].fixed??sel[k]).every(k=>showMl[k]);
   return `${sumBar(6)}
-  <div class="listhead"><button type="button" class="tank air-b" id="airb" aria-label="Atemweg anzeigen">Atemweg</button><button type="button" class="tank" id="tank" aria-label="Spritzentankstelle anzeigen">${SYR_ICON}</button><div class="seg" role="group" aria-label="Anzeige"><button type="button" data-all="0" aria-pressed="${!allMl}">Dosis</button><button type="button" data-all="1" aria-pressed="${allMl}">ml</button></div></div>
+  <div class="listhead"><button type="button" class="tank air-b" id="airb" aria-label="Atemweg anzeigen">Atemweg</button><button type="button" class="tank tank-b" id="tank">${SYR_ICON}<span>Spritzen-Tankstelle</span></button></div>
   <div class="rows meds">${rows}</div>
   <div class="btns"><button type="button" class="back" data-back>Zurück</button><button type="button" class="go" id="restart">Neue Eingabe</button></div>`;
 }
