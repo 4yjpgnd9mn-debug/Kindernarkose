@@ -250,6 +250,9 @@ main{padding-top:18px;padding-bottom:max(18px,calc(env(safe-area-inset-bottom) +
 .row.med .mini{position:static!important;transform:none!important;grid-column:2;grid-row:1/3;width:84px!important;height:54px!important;color:color-mix(in srgb,var(--c) 65%,var(--ink))!important;opacity:1!important}
 #vS .rows .row.med .v{grid-column:3}
 .row.med .r{overflow-wrap:anywhere}
+/* Dezenter Hintergrund für Seite 2–6: Farbschleier oben in der Farbe des Schritts, feines Raster */
+body.tint{background:radial-gradient(130% 55% at 50% 0%,color-mix(in srgb,var(--tint) 16%,var(--bg)) 0%,var(--bg) 70%) fixed,var(--bg)}
+body.tint::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;background-image:linear-gradient(color-mix(in srgb,var(--ink) 3.5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ink) 3.5%,transparent) 1px,transparent 1px);background-size:24px 24px;background-position:center top;-webkit-mask-image:linear-gradient(to bottom,#000 10%,transparent 55%);mask-image:linear-gradient(to bottom,#000 10%,transparent 55%)}
 </style>
 </head>
 <body>
@@ -348,8 +351,8 @@ const st={age:null,unit:'J',kg:null};
 let sel={}, hyp=null, showMl={}, cur=1;
 
 const fmtAge=m=>{ if(m<1)return 'Neugeborenes'; if(m<12)return Math.round(m)+' Mo';
-  if(m<24){const r=Math.round(m),y=Math.floor(r/12),mo=r%12;return y+' J'+(mo?' '+mo+' Mo':'');}
-  const h=Math.round(m/6)/2,y=Math.floor(h);return y+(h%1?'½':'')+' J'; };
+  if(m<24){const r=Math.round(m),y=Math.floor(r/12),mo=r%12;return y+' J.'+(mo?' '+mo+' Mo':'');}
+  const h=Math.round(m/6)/2,y=Math.floor(h);return y+(h%1?'½':'')+' J.'; };
 const fmtKg=k=>nf(Math.round(k*2)/2,1);
 const ageMonths=()=>st.age;
 function calc(){
@@ -418,19 +421,20 @@ function hypStep(){
 const SYR_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14h11v4H4zM15 16h4M19 13v6M4 14v4M7 14v4M10 14v4M8 14V6M6 6h4M8 3v3"/></svg>';
 let airHtml='';
 const MINI=small=>`<svg viewBox="30 -4 300 196"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M44 142v16"/><rect x="52" y="140" width="40" height="20" rx="4"/><path d="M72 150l18-26"/><path d="M72 140V104"/><path d="M92 150h20"/><rect x="112" y="122" width="160" height="56" rx="6"/><path d="M272 112v76"/><path d="M272 150h38"/><path d="M310 130v40"/><rect x="62" y="40" width="20" height="64" rx="4"/><rect x="62" y="78" width="20" height="26" rx="3" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="M72 78V14"/><path d="M60 14h24"/></g><g fill="currentColor" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-weight="800"><text x="192" y="166" font-size="46" text-anchor="middle">10 ml</text><text x="96" y="86" font-size="50">${small} ml</text></g></svg>`;
+const SYR=size=>`<svg viewBox="30 -4 300 196"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M70 150h22"/><path d="M92 141h20v18H92z"/><rect x="112" y="122" width="160" height="56" rx="6"/><path d="M272 112v76"/><path d="M272 150h38"/><path d="M310 130v40"/></g><g fill="currentColor" font-family="-apple-system,Segoe UI,Roboto,sans-serif" font-weight="800"><text x="192" y="166" font-size="46" text-anchor="middle">${size} ml</text></g></svg>`;
 function summary(){
   const c=calc(), kg=c.kg, keys=['fent',hyp,'roc','epi'];
   const rows=keys.map(k=>{const m=MEDS[k],pk=m.fixed??sel[k];
     if(!pk) return `<div class="row off med" style="--c:${m.col}"><span class="n">${m.name}</span><span class="r">nicht gegeben</span><span class="v">–</span></div>`;
     const t=total(m,pk,kg),ml=t/m.conc,on=showMl[k];
-    return `<button type="button" class="row med" style="--c:${m.col}" data-row="${k}">${ml<=2+1e-9?`<span class="mini" aria-hidden="true">${MINI(ml<=1+1e-9?1:2)}</span>`:''}<span class="n">${m.name} <span class="pkg">${nf(pk,2)} ${m.unit}/kg${m.round&&Math.abs(t/kg-pk)>0.05?' ↑':''}</span></span><span class="r">${m.syr}</span><span class="v">${on?fmtMl(ml):nf(t,1)+' '+m.unit}</span></button>`;}).join('');
+    return `<button type="button" class="row med" style="--c:${m.col}" data-row="${k}">${ml<=2+1e-9?`<span class="mini" aria-hidden="true">${MINI(ml<=1+1e-9?1:2)}</span>`:ml<=20+1e-9?`<span class="mini" aria-hidden="true">${SYR(ml<=5+1e-9?5:ml<=10+1e-9?10:20)}</span>`:''}<span class="n">${m.name} <span class="pkg">${nf(pk,2)} ${m.unit}/kg${m.round&&Math.abs(t/kg-pk)>0.05?' ↑':''}</span></span><span class="r">${m.syr}</span><span class="v">${on?fmtMl(ml):nf(t,1)+' '+m.unit}</span></button>`;}).join('');
   const l=lmaFor(kg), tb=tube(c.months);
   airHtml=`  <h2>Atemweg</h2>
   <div class="air">
-    <div><span class="k">Tubus mit Cuff</span><b>${nf(tb,1).includes(',')?nf(tb,1):nf(tb,1)+',0'}</b> <span class="u">mm ID</span><small>${c.ageIsEst?'aus geschätztem Alter':'Alter/4 + 3,5'}</small></div>
-    <div><span class="k">Larynxmaske (Ambu)</span><b>Gr. ${l[1]}</b><small>${l[2]} · max. Tubus ${l[3]} mm</small></div>
+    <div><span class="k">ETT</span><b>${nf(tb,1).includes(',')?nf(tb,1):nf(tb,1)+',0'}</b> <span class="u">mm ID</span><small>${c.ageIsEst?'aus geschätztem Alter':'Alter/4 + 3,5'}</small></div>
+    <div><span class="k">Larynxmaske (Ambu)</span><b>Gr. ${l[1]}</b><small>${l[2]}</small></div>
   </div>
-  <p class="hint" style="text-align:left"><span class="tag est">Annahme, prüfen</span> Tubus mit Cuff: unter 1 J 3,0, 1–2 J 3,5, danach Alter/4 + 3,5. Larynxmaske nach Ambu AuraGain-Herstellerangaben.</p>`;
+  <p class="hint" style="text-align:left"><span class="tag est">Annahme, prüfen</span> ETT mit Cuff: unter 1 J. 3,0, 1–2 J. 3,5, danach Alter/4 + 3,5. Larynxmaske nach Ambu AuraGain-Herstellerangaben.</p>`;
   const allMl=keys.filter(k=>MEDS[k].fixed??sel[k]).every(k=>showMl[k]);
   return `${sumBar(6)}
   <div class="listhead"><button type="button" class="tank air-b" id="airb" aria-label="Atemweg anzeigen">Atemweg</button><button type="button" class="tank tank-b" id="tank">${SYR_ICON}<span>Spritzen-Tankstelle</span></button></div>
@@ -442,6 +446,8 @@ function show(n){
   if(n===1){render1();}
   else { $('vS').innerHTML=n===3?hypStep():n===6?summary():doseStep(doseKey()); if($('sl'))updDose(); }
   $('vS').classList.toggle('fin',n===6);
+  const key=doseKey(), tint=n===1?'':(key&&MEDS[key])?MEDS[key].col:n===3?'#5b6b7d':'#c8102e';
+  document.body.classList.toggle('tint',!!tint); if(tint)document.body.style.setProperty('--tint',tint);
   window.scrollTo({top:0});
 }
 $('vS').addEventListener('input',e=>{if(e.target.id==='sl')updDose();});
@@ -459,11 +465,11 @@ $('vS').addEventListener('click',e=>{
 });
 
 /* ===== Schritt 1: Bedienung ===== */
-const PRE=[['Neugeb.',0],['3 Mo',3],['6 Mo',6],['1 J',12],['2 J',24],['3 J',36],['4 J',48],['6 J',72],['8 J',96],['10 J',120],['12 J',144]];
+const PRE=[['Neugeb.',0],['3 Mo',3],['6 Mo',6],['1 J.',12],['2 J.',24],['3 J.',36],['4 J.',48],['6 J.',72],['8 J.',96],['10 J.',120],['12 J.',144]];
 $('presets').innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join('');
 $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.age=PRE[+b.dataset.i][1];st.kg=null;render1();});
 $('slAge').max=AGES.length-1; $('slKg').max=KGS.length-1;
-$('tAge').innerHTML=[[0,'0'],[12,'1 J'],[nearest(AGES,72),'6 J'],[AGES.length-1,'14 J']].map(([i,t])=>`<span style="left:${i/(AGES.length-1)*100}%">${t}</span>`).join('');
+$('tAge').innerHTML=[[0,'0'],[12,'1 J.'],[nearest(AGES,72),'6 J.'],[AGES.length-1,'14 J.']].map(([i,t])=>`<span style="left:${i/(AGES.length-1)*100}%">${t}</span>`).join('');
 $('tKg').innerHTML=[5,10,15,20,25,30,40].map(k=>`<button type="button" data-kg="${k}">${k}</button>`).join('')+'<span>kg</span>';
 $('tKg').addEventListener('click',e=>{const b=e.target.closest('[data-kg]');if(!b)return;st.kg=+b.dataset.kg;st.age=null;render1();});
 $('slAge').addEventListener('input',e=>{st.age=AGES[+e.target.value];st.kg=null;render1();});
