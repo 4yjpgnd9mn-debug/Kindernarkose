@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kindernarkose</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kindernarkose">
+<meta name="theme-color" content="#c8102e">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/* VOICE clinical, calm, readable at arm's length in a moving ambulance
+   IDEA the paediatric RSI card: one weight, then one drug per screen, then the syringe list
+   PICTURE the dose options as large buttons showing the drawn-up total
+   COLOUR rescue red bar and primary action, white or near-black ground, amber for estimates and assumptions
+   TYPE system SF Pro (works offline), tabular figures for every value
+   LAYOUT one screen per step, no scrolling on an iPhone, actions at the bottom for the thumb */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1013);--surf:light-dark(#f3f4f6,#181b20);--ink:light-dark(#121417,#f1f3f5);--mute:light-dark(#5b636e,#9aa3ae);
+--line:light-dark(#d5d9df,#2c3138);--red:#c8102e;--redink:light-dark(#b00d27,#ff5a6e);
+--est:light-dark(#7a4f00,#ffcf70);--estbg:light-dark(#fff1cf,#3a2b0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;min-height:100dvh}
+.pad{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+header{background:var(--red);color:#fff;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:6px;display:flex;align-items:center;gap:8px}
+header h1{margin:0;font-size:15px;font-weight:700;flex:1}
+header svg{width:16px;height:16px;flex:none}
+.reset{font:inherit;font-size:14px;font-weight:600;color:var(--red);background:#fff;border:0;border-radius:9px;min-height:34px;padding:0 10px}
+main{flex:1;display:flex;flex-direction:column;width:100%;max-width:600px;margin:0 auto;padding-top:10px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.view{flex:1;display:flex;flex-direction:column;gap:10px}
+.view[hidden]{display:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--redink);outline-offset:2px}
+button:active{transform:scale(.98)}
+.go{font-size:20px;font-weight:800;min-height:56px;border:0;border-radius:16px;background:var(--red);color:#fff;width:100%}
+.go:disabled{background:var(--line);color:var(--mute);transform:none}
+.back{font-size:16px;font-weight:600;min-height:52px;border-radius:16px;border:1.5px solid var(--line);background:var(--bg);width:100%}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px;margin-top:auto}
+.btns.one{grid-template-columns:1fr}
+.sum{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--surf);border-radius:14px;padding:8px 14px;font-variant-numeric:tabular-nums}
+.sum b{font-size:22px;font-weight:800;letter-spacing:-.02em}
+.u{font-size:16px;font-weight:600;color:var(--mute);white-space:nowrap}
+.stepno{font-size:14px;font-weight:600;color:var(--mute);white-space:nowrap}
+.q{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 0}
+.range{font-size:18px;font-weight:600;color:var(--mute);margin:0}
+.range b{color:var(--ink)}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f{background:var(--surf);border:2px solid var(--line);border-radius:16px;padding:10px}
+.f.on{border-color:var(--ink)}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:38px}
+.lrow label{font-size:15px;font-weight:600;color:var(--mute)}
+.inrow{display:flex;align-items:center;gap:6px}
+.inrow input{width:100%;font:inherit;font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);background:transparent;border:0;padding:0;outline:none;min-height:42px}
+.inrow input::placeholder{color:var(--est);font-weight:600}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{font-size:15px;font-weight:600;border:0;background:transparent;color:var(--mute);min-width:44px;min-height:36px;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:active{transform:none}
+.src{margin-top:2px;font-size:14px;min-height:20px}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 6px;white-space:nowrap;vertical-align:middle}
+.tag.est{background:var(--estbg);color:var(--est)}
+.tag.in{background:var(--ink);color:var(--bg)}
+.step{display:flex;gap:8px;margin-top:6px}
+.step button{flex:1;font-size:22px;font-weight:600;min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font-size:15px;font-weight:600;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);white-space:nowrap}
+.res{border-radius:16px;background:var(--red);color:#fff;padding:10px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:end}
+.res .k{font-size:15px;font-weight:600;opacity:.8;grid-column:1/-1}
+.res .big{font-size:48px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .big small{font-size:.4em;font-weight:700;letter-spacing:0;margin-left:4px}
+.res .age{text-align:right;font-size:22px;font-weight:700;white-space:nowrap}
+.res .note{grid-column:1/-1;font-size:13px;opacity:.85}
+.res.empty .big{opacity:.35}
+.warn{display:none;font-size:15px;font-weight:600;color:var(--redink)}
+.warn.show{display:block}
+.fine{font-size:12px;color:var(--mute);margin:0 2px}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;text-align:left;padding:10px 16px;min-height:60px;border-radius:16px;border:2px solid var(--line);background:var(--surf)}
+.opt .pk{font-size:18px;font-weight:700}
+.opt .tot{font-size:28px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;grid-row:1/3;grid-column:2}
+.opt .eff{font-size:13px;color:var(--mute);grid-column:1}
+.opt.sel{border-color:var(--red)}
+.opt.big{min-height:96px;padding:16px 18px}
+.opt.big .pk{font-size:26px;letter-spacing:-.02em}
+.opts.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.opts.two .opt{grid-template-columns:1fr;min-height:0;padding:8px 14px;gap:0}
+.opts.two .opt .tot{grid-row:auto;grid-column:1;font-size:26px}
+.opts.two .opt .pk{font-size:16px}
+.air{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.air div{background:var(--surf);border-radius:14px;padding:8px 12px}
+.air .k{font-size:13px;font-weight:600;color:var(--mute);display:block}
+.air b{font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.air small{display:block;font-size:12px;color:var(--mute)}
+.skip{font-size:16px;font-weight:600;min-height:48px;border-radius:14px;border:1.5px dashed var(--line);background:transparent;color:var(--mute)}
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.listhead h2,.sec{font-size:17px;margin:0;display:flex;align-items:center;gap:8px}
+.listhead h2::before,.sec::before{content:"";width:4px;height:16px;border-radius:2px;background:var(--red)}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:7px 2px;border:0;border-bottom:1px solid var(--line);width:100%;text-align:left;background:transparent;border-radius:0}
+.row:active{transform:none;background:var(--surf)}
+.row .n{font-size:17px;font-weight:700;line-height:1.25}
+.row .r{font-size:13px;color:var(--mute);line-height:1.3;grid-column:1}
+.row .v{grid-column:2;grid-row:1/3;text-align:right;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.02em}
+.row .v small{display:block;font-size:12px;font-weight:600;color:var(--mute);letter-spacing:0}
+.row.off .n{color:var(--mute);font-weight:600}
+.row.off .v{font-size:15px;color:var(--mute)}
+.lma{display:inline-block;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--mute);vertical-align:-1px;margin-left:4px}
+.hint{font-size:12px;color:var(--mute);margin:0;text-align:right}
+#vS{gap:8px}
+.row{padding:5px 2px}
+.listhead{min-height:36px}
+.listhead h2{flex:none}
+.dose{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 12px;background:var(--surf);border-radius:18px;padding:14px 18px;margin-top:4px}
+.dose .dpk{font-size:20px;font-weight:700;color:var(--mute)}
+.dose .dt small{font-size:.35em;letter-spacing:0;color:var(--mute)}
+.dose .dt{grid-column:1/-1;font-size:clamp(56px,18vw,80px);font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dose .dml{grid-row:1;grid-column:2;font-size:22px;font-weight:700;white-space:nowrap}
+.dose .dn{grid-column:1/-1;font-size:14px;color:var(--est);font-weight:600;margin-top:4px}
+.sl{position:relative;padding:8px 18px 0}
+.sl input{-webkit-appearance:none;appearance:none;width:100%;height:56px;background:transparent;margin:0;--p:0%}
+.sl input::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--red) var(--p),var(--line) var(--p))}
+.sl input::-moz-range-track{height:14px;border-radius:7px;background:var(--line)}
+.sl input::-moz-range-progress{height:14px;border-radius:7px;background:var(--red)}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;border-radius:50%;background:#fff;border:3px solid var(--red);margin-top:-15px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.sl input::-moz-range-thumb{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid var(--red)}
+.ticks{position:relative;height:24px;margin:0 22px}
+.ticks span{position:absolute;transform:translateX(-50%);font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tunit{text-align:center;font-size:13px;color:var(--mute)}
+/* Übersicht füllt den Bildschirm */
+#vS.fin .rows.meds{flex:1;display:flex;flex-direction:column}
+#vS.fin .rows.meds .row{flex:1;padding:6px 2px}
+#vS.fin .row .n{font-size:20px}
+#vS.fin .row .r{font-size:14px}
+#vS.fin .row .v{font-size:30px}
+#vS.fin .row .v small{font-size:14px}
+#vS.fin .air b{font-size:30px}
+#vS.fin .air div{padding:10px 14px}
+#vS.fin .btns{margin-top:4px}
+/* Schritt 1 mit Schiebereglern */
+#v1 .f{padding:10px 12px 4px}
+#v1 .f.est{border-style:dashed}
+#v1 .lrow{min-height:28px}
+.val{font-size:clamp(40px,12vw,52px);font-weight:800;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.val small{font-size:.45em;letter-spacing:0;color:var(--mute)}
+#v1 .f.est .val{color:var(--est)}
+#v1 .sl{padding:0 4px}
+#v1 .f.est .sl{--c:#d99a00}
+#v1 .ticks span{font-size:13px;color:var(--mute)}
+.sl{--c:var(--red)}
+.sl input::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--c) var(--p),var(--line) var(--p))}
+.sl input::-moz-range-progress{background:var(--c)}
+.sl input::-webkit-slider-thumb{border-color:var(--c)}
+.sl input::-moz-range-thumb{border-color:var(--c)}
+.dot{display:inline-block;width:18px;height:18px;border-radius:50%;margin-right:8px;vertical-align:1px}
+#vS .rows .row.med{border-left:10px solid var(--c);padding:4px 8px 4px 12px;background:color-mix(in srgb,var(--c) 14%,transparent);border-bottom:2px solid var(--bg);border-radius:8px}
+.rows.meds{border-top:0;gap:4px}
+#vS.fin .rows.meds .row.med{padding:4px 10px 4px 12px}
+@media(max-height:700px){#vS.fin .row .v{font-size:26px}#vS.fin .row .n{font-size:18px}#vS.fin .rows.meds .row.med{padding:2px 10px 2px 12px}#vS.fin .air b{font-size:26px}#vS.fin .air div{padding:6px 12px}#vS.fin .air small{display:none}#vS{gap:6px}}
+/* Seite 1: Alter (petrol) und Gewicht (rot) getrennt */
+#v1{--age:#0e7c86}
+#fAge{background:color-mix(in srgb,var(--age) 10%,var(--bg));border-color:color-mix(in srgb,var(--age) 45%,var(--line))}
+#fAge.on{border-color:var(--age)}
+#fAge label{color:var(--age);font-weight:700}
+#fAge .val{font-size:30px}
+#fAge .sl{--c:var(--age)}
+#fAge .tag.in{background:var(--age);color:#fff}
+#fKg{background:color-mix(in srgb,var(--red) 8%,var(--bg));border-color:color-mix(in srgb,var(--red) 40%,var(--line));padding-bottom:8px}
+#fKg.on{border-color:var(--red)}
+#fKg label{color:var(--redink);font-weight:700}
+#fKg .val{font-size:clamp(48px,14vw,60px)}
+#fKg .tag.in{background:var(--red);color:#fff}
+#v1 .f.est{border-style:dashed;border-color:#d99a00}
+.slrow{display:flex;align-items:flex-start;gap:6px}
+.slrow .sl{flex:1}
+.pm{flex:none;width:48px;height:48px;margin-top:4px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-size:26px;font-weight:700;line-height:1}
+.prewrap{position:relative}
+.prewrap::before,.prewrap::after{content:"";position:absolute;top:0;bottom:0;width:36px;pointer-events:none;opacity:0;transition:opacity .2s}
+.prewrap::before{left:0;background:linear-gradient(to right,var(--bg),transparent)}
+.prewrap::after{right:0;background:linear-gradient(to left,var(--bg),transparent)}
+.prewrap.more::after,.prewrap.less::before{opacity:1}
+#presets{scroll-snap-type:x proximity}
+#presets button{scroll-snap-align:start;border-color:color-mix(in srgb,var(--age) 45%,var(--line));color:var(--age);font-weight:700}
+.dots{display:flex;justify-content:center;gap:6px;height:8px;margin-top:-4px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--age);width:18px;border-radius:4px}
+.pkg{font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.quick{background:color-mix(in srgb,var(--age) 10%,var(--bg));border:2px solid color-mix(in srgb,var(--age) 45%,var(--line));border-radius:16px;padding:8px 10px 8px}
+.quick .qh{display:block;font-size:14px;font-weight:700;color:var(--age);margin:0 2px 6px}
+.quick .chips button{background:var(--bg)}
+.quick .prewrap::before{background:linear-gradient(to right,color-mix(in srgb,var(--age) 10%,var(--bg)),transparent)}
+.quick .prewrap::after{background:linear-gradient(to left,color-mix(in srgb,var(--age) 10%,var(--bg)),transparent)}
+.quick .dots{margin-top:6px}
+.ticks .tk{position:absolute;transform:translateX(-50%);top:-6px;min-width:40px;min-height:34px;padding:0 4px;border:0;background:transparent;font-size:15px;font-weight:700;color:var(--mute);font-variant-numeric:tabular-nums}
+.ticks .tk:active{color:var(--red);transform:translateX(-50%) scale(.95)}
+.kgq{display:flex;align-items:center;gap:4px;margin-top:6px}
+.kgq button{flex:1;min-height:38px;padding:0;border-radius:10px;border:1.5px solid color-mix(in srgb,var(--red) 35%,var(--line));background:var(--bg);font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.kgq button.on{background:var(--red);border-color:var(--red);color:#fff}
+.kgq span{font-size:13px;color:var(--mute);margin-left:2px}
+.wm text{display:none}
+.rows.meds{position:relative}
+.rows.meds .row{position:relative;z-index:1}
+.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.06;pointer-events:none;z-index:0}
+.wm svg{width:100%;height:100%}
+.rows.meds .row.med{background:color-mix(in srgb,var(--c) 14%,transparent)}
+.tank{margin-left:auto;margin-right:8px;width:44px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.listhead h2+.tank+.seg{margin-left:0}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.modal[hidden]{display:none}
+.mcard{background:var(--bg);color:var(--ink);border-radius:20px;padding:20px;max-width:440px;width:100%;max-height:100%;overflow:auto;display:grid;gap:12px;border-top:6px solid var(--red)}
+.mcard h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.mcard p{margin:0;font-size:16px;line-height:1.45}
+.tankfig svg{width:100%;height:auto;color:var(--ink)}
+@media(max-height:700px){#v1{gap:8px}#fKg .val{font-size:44px}#fAge .val{font-size:26px}#v1 .ticks{height:20px}.quick .dots{margin-top:4px}}
+.row.med .mini{position:absolute;right:118px;top:50%;transform:translateY(-50%);height:40px;width:72px;color:var(--c);opacity:.75;pointer-events:none;z-index:0}
+.row.med .mini svg{width:100%;height:100%;display:block}
+.row.med>span:not(.mini){position:relative;z-index:1}
+.tank.air-b{width:auto;padding:0 10px;font-size:14px;font-weight:700;margin-right:6px}
+.listhead .tank+.tank{margin-left:0}
+.mcard .air b{font-size:30px}
+#vS.fin .row .v{font-size:32px}
+.listhead{gap:6px}
+.listhead .tank{flex:none}
+.listhead h2{font-size:16px}
+.listhead .seg button{min-width:40px;padding:0 6px}
+.tank.air-b{margin-left:0}
+.listhead .seg{margin-left:auto}
+</style>
+</head>
+<body>
+<header class="pad">
+  <svg viewBox="0 0 30 30" aria-hidden="true"><rect x="10" y="2" width="10" height="26" rx="3" fill="#fff"/><rect x="2" y="10" width="26" height="10" rx="3" fill="#fff"/><circle cx="15" cy="15" r="3.2" fill="#c8102e"/></svg>
+  <h1>Kindernarkose</h1>
+  <button class="reset" id="reset" type="button">Neuer Patient</button>
+</header>
+
+<main class="pad">
+ <section class="view" id="v1" aria-label="Alter oder Gewicht">
+  <div class="f" id="fAge">
+    <div class="lrow"><label for="slAge">Alter</label><span id="ageSrc"></span></div>
+    <div class="val" id="ageVal">–</div>
+    <div class="sl"><input type="range" id="slAge" min="0" max="1" step="1" value="0" aria-label="Alter"><div class="ticks" id="tAge"></div></div>
+  </div>
+  <div class="f" id="fKg">
+    <div class="lrow"><label for="slKg">Gewicht</label><span id="kgSrc"></span></div>
+    <div class="val" id="kgVal">–</div>
+    <div class="slrow"><button type="button" class="pm" id="kgMinus" aria-label="Gewicht verringern">−</button><div class="sl"><input type="range" id="slKg" min="0" max="1" step="1" value="0" aria-label="Gewicht"></div><button type="button" class="pm" id="kgPlus" aria-label="Gewicht erhöhen">+</button></div>
+    <div class="kgq" id="tKg" aria-label="Schnellwahl Gewicht"></div>
+  </div>
+  <div class="quick"><span class="qh">Schnellwahl Alter</span><div class="prewrap"><div class="chips" id="presets" aria-label="Schnellwahl Alter"></div></div><div class="dots" id="dots" aria-hidden="true"></div></div>
+  <div class="warn" id="warn"></div>
+  <p class="fine" id="resNote">Alter oder Gewicht einstellen. Der andere Wert wird geschätzt (APLS).</p>
+  <div class="btns one"><button type="button" class="go" id="ok" disabled>Weiter</button></div>
+ </section>
+
+ <section class="view" id="vS" hidden aria-live="polite"></section>
+</main>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mbody"><div class="mcard"><div id="mbody"></div><button type="button" class="go" id="mok">Verstanden</button></div></div>
+<template id="hinweisTpl"><h2>Hinweis</h2><p>Dosierungen nach Best Practice, abgestimmt mit erfahrenen Kinderanästhesisten.</p><p><b>Jede Dosis vor der Gabe eigenverantwortlich prüfen.</b> Keine Haftung.</p></template>
+<template id="syrSvg"><svg viewBox="0 0 360 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Roboto,sans-serif">
+  <g stroke="currentColor" stroke-width="2.5" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Ausgang Richtung Patient -->
+    <path d="M14 150h38"/><path d="M8 144l-6 6 6 6"/>
+    <!-- 3-Wege-Hahn -->
+    <rect x="52" y="140" width="40" height="20" rx="4"/><circle cx="72" cy="150" r="9"/>
+    <path d="M72 150l18-26" stroke-width="5"/><path d="M72 140V120"/>
+    <!-- 10-ml-Spritze -->
+    <path d="M92 150h12"/><path d="M104 143h8v14h-8z"/>
+    <rect x="112" y="128" width="160" height="44" rx="6"/>
+    <rect x="113.5" y="129.5" width="110" height="41" rx="5" fill="currentColor" fill-opacity=".14" stroke="none"/>
+    <path d="M224 129v42" stroke-width="6"/>
+    <path d="M272 118v64"/><path d="M224 150h86"/><path d="M310 132v36" stroke-width="5"/>
+    <g stroke-width="1.5"><path d="M128 128v10M144 128v6M160 128v10M176 128v6M192 128v10M208 128v6M224 128v10M240 128v6M256 128v10"/></g>
+    <!-- 1-ml-Spritze -->
+    <path d="M72 120v-10"/><path d="M67 110h10v-6H67z"/>
+    <rect x="62" y="40" width="20" height="64" rx="4"/>
+    <rect x="63.5" y="78" width="17" height="24.5" rx="3" fill="currentColor" fill-opacity=".14" stroke="none"/>
+    <path d="M63 78h18" stroke-width="4"/><path d="M72 78V14"/><path d="M60 14h24" stroke-width="4"/><path d="M56 40h32"/>
+    <g stroke-width="1.5"><path d="M82 50h-6M82 60h-4M82 70h-6M82 80h-4M82 90h-6"/></g>
+  </g>
+  <g fill="currentColor" font-size="15" font-weight="700">
+    <text x="192" y="204" text-anchor="middle">10 ml: Standard aufziehen</text>
+    <text x="96" y="58">1 ml / 2 ml:</text><text x="96" y="76">genau dosieren</text>
+    <text x="96" y="122">3-Wege-Hahn</text>
+    <text x="6" y="178" font-size="13" font-weight="600">zum Patienten</text>
+  </g>
+</svg></template>
+<template id="tankTpl"><h2>Spritzentankstelle</h2><div class="tankfig"><span id="tankSvgSlot"></span></div><p>Medikament wie gewohnt in der 10-ml-Spritze aufziehen. Über den 3-Wege-Hahn die benötigte Menge in eine 1-ml- oder 2-ml-Spritze umfüllen und damit genau dosieren.</p></template>
+
+<script>
+{
+/* ===== INHALTE (von Valentin, 05.12.2026) =====
+   opts: wählbare Dosen pro kg. round: auf dieses Vielfache AUFrunden (null = keine Rundung).
+   conc: Konzentration der Standardspritze pro ml. syr: Beschreibung der Spritze.
+   assumed: true = Spritzenverdünnung ist eine Annahme, von Valentin zu prüfen. */
+const MEDS = {
+  fent:{col:'#1f6fd6',name:'Fentanyl', role:'Analgetikum', unit:'µg', from:3, to:5, opts:[3,4,5], round:5, conc:50, syr:'50 µg/ml (500 µg/10 ml)', assumed:false},
+  prop:{col:'#f2c200',name:'Propofol 1 %', role:'Narkotikum', unit:'mg', from:2, to:4, opts:[2,2.5,3,3.5,4], round:null, conc:10, syr:'10 mg/ml (100 mg/10 ml)', assumed:false},
+  esk:{col:'#f2c200',name:'Esketamin', role:'Narkotikum', unit:'mg', from:1, to:3, opts:[1,1.5,2,2.5,3], round:null, conc:5, syr:'5 mg/ml (50 mg/10 ml)', assumed:false},
+  roc:{col:'#8a3fc9',name:'Rocuronium', role:'Relaxans', unit:'mg', fixed:1, round:null, conc:10, syr:'10 mg/ml (100 mg/10 ml)', assumed:false},
+  epi:{col:'#d81e2c',name:'Epinephrin', role:'Kreislauf', unit:'µg', from:0.5, to:1, opts:[0.5,1], round:null, conc:10, syr:'10 µg/ml (1 mg/100 ml)', assumed:false, skippable:true},
+};
+/* Tubus mit Cuff (Annahme): < 1 J 3,0 · 1 bis < 2 J 3,5 · ab 2 J Alter/4 + 3,5 */
+const tube=m=>{ if(m<12) return 3.0; if(m<24) return 3.5; return Math.min(7.5,Math.round((m/12/4+3.5)*2)/2); };
+/* Larynxmaske nach Gewicht (Annahme: i-gel-Farbcode) */
+const LMA=[[5,'1','2–5 kg','Rosa','#f4a6c6'],[12,'1,5','5–12 kg','Hellblau','#9fd3f0'],[25,'2','10–25 kg','Grau','#9aa0a6'],[35,'2,5','25–35 kg','Weiß','#ffffff'],[60,'3','30–60 kg','Gelb','#f5d33b'],[90,'4','50–90 kg','Grün','#3aa655'],[999,'5','über 90 kg','Orange','#f28c28']];
+const lmaFor=kg=>LMA.find(x=>kg<x[0]);
+
+/* ===== Alter ↔ Gewicht (APLS) ===== */
+const PTS=[[0,3.5]];
+for(let m=1;m<=12;m++)PTS.push([m,0.5*m+4]);
+for(let y=2;y<=5;y++)PTS.push([y*12,2*y+8]);
+for(let y=6;y<=14;y++)PTS.push([y*12,3*y+7]);
+const lerp=(x,a)=>{if(x<=a[0][0])return a[0][1];for(let i=1;i<a.length;i++){if(x<=a[i][0]){const p=a[i-1],q=a[i];return p[1]+(q[1]-p[1])*(x-p[0])/(q[0]-p[0]);}}return a[a.length-1][1];};
+const kgFromMonths=m=>lerp(m,PTS);
+const INV=PTS.map(([m,k])=>[k,m]);
+const monthsFromKg=k=>lerp(k,INV);
+const MAXM=PTS[PTS.length-1][0],MAXKG=PTS[PTS.length-1][1];
+
+const $=id=>document.getElementById(id);
+const nf=(v,d)=>v.toLocaleString('de-DE',{maximumFractionDigits:d});
+const st={age:null,unit:'J',kg:null};
+let sel={}, hyp=null, showMl={}, cur=1;
+
+const fmtAge=m=>{ if(m<1)return 'Neugeborenes'; if(m<12)return Math.round(m)+' Mo';
+  if(m<24){const r=Math.round(m),y=Math.floor(r/12),mo=r%12;return y+' J'+(mo?' '+mo+' Mo':'');}
+  const h=Math.round(m/6)/2,y=Math.floor(h);return y+(h%1?'½':'')+' J'; };
+const fmtKg=k=>nf(Math.round(k*2)/2,1);
+const ageMonths=()=>st.age;
+function calc(){
+  const am=ageMonths(), kgEst=am!=null?kgFromMonths(am):null, amEst=st.kg!=null?monthsFromKg(st.kg):null;
+  return {kg:st.kg!=null?st.kg:kgEst, months:am!=null?am:amEst, kgIsEst:st.kg==null&&kgEst!=null, ageIsEst:am==null&&amEst!=null};
+}
+/* Gesamtdosis: Dosis/kg × Gewicht, bei round auf das nächste Vielfache AUFgerundet */
+function total(med,perKg,kg){
+  const raw=perKg*kg;
+  if(med.round) return Math.ceil(raw/med.round-1e-9)*med.round;
+  return raw<10?Math.round(raw*10)/10:Math.round(raw);
+}
+const fmtMl=ml=>nf(ml<1?Math.round(ml*100)/100:Math.round(ml*10)/10,2)+' ml';
+
+/* Schieberegler-Stufen: Alter 0–11 Mo, dann 1–14 J; Gewicht 2–10 kg in 0,5er, dann 1er Schritten bis 60 */
+const AGES=[...Array(12).keys()].concat([...Array(14).keys()].map(y=>(y+1)*12));
+const KGS=[];for(let k=2;k<10;k+=0.5)KGS.push(k);for(let k=10;k<=60;k++)KGS.push(k);
+const nearest=(arr,v)=>{let bi=0;arr.forEach((x,i)=>{if(Math.abs(x-v)<Math.abs(arr[bi]-v))bi=i;});return bi;};
+function setSl(el,i,n){el.value=i;el.style.setProperty('--p',(i/(n-1)*100)+'%');}
+function render1(){
+  const c=calc();
+  $('fAge').classList.toggle('on',st.age!=null); $('fKg').classList.toggle('on',st.kg!=null);
+  $('fAge').classList.toggle('est',c.ageIsEst); $('fKg').classList.toggle('est',c.kgIsEst);
+  $('ageVal').textContent=c.months==null?'–':(c.ageIsEst?'≈ ':'')+fmtAge(c.months);
+  $('kgVal').innerHTML=c.kg==null?'–':(c.kgIsEst?'≈ ':'')+fmtKg(c.kg)+'<small> kg</small>';
+  $('kgSrc').innerHTML=st.kg!=null?'<span class="tag in">Eingabe</span>':c.kgIsEst?'<span class="tag est">geschätzt aus Alter</span>':'';
+  $('ageSrc').innerHTML=st.age!=null?'<span class="tag in">Eingabe</span>':c.ageIsEst?'<span class="tag est">geschätzt aus Gewicht</span>':'';
+  if(c.months!=null)setSl($('slAge'),nearest(AGES,c.months),AGES.length);
+  if(c.kg!=null)setSl($('slKg'),nearest(KGS,c.kg),KGS.length);
+  for(const b of $('tKg').querySelectorAll('button'))b.classList.toggle('on',st.kg!=null&&+b.dataset.kg===st.kg);
+  $('resNote').textContent=c.kg==null?'Alter oder Gewicht einstellen. Der andere Wert wird geschätzt (APLS).':c.kgIsEst?'Gewicht geschätzt (APLS). Wenn bekannt, Gewicht einstellen.':c.ageIsEst?'Gewicht eingestellt, Alter geschätzt.':'Alter und Gewicht eingestellt.';
+  $('ok').disabled=c.kg==null;
+  let msg='';
+  if(st.age!=null&&st.kg!=null){const e=kgFromMonths(st.age);if(Math.abs(st.kg-e)/e>0.4)msg='Gewicht weicht stark von der Altersschätzung ab ('+fmtKg(e)+' kg).';}
+  if(st.kg!=null&&st.kg>MAXKG)msg='Über '+MAXKG+' kg: Erwachsenendosierung beachten.';
+  $('warn').textContent=msg; $('warn').classList.toggle('show',!!msg); $('resNote').hidden=!!msg;
+}
+
+/* ===== Schritte 2–7 ===== */
+const sumBar=n=>{const c=calc();return `<div class="sum"><span><b>${c.kgIsEst?'≈ ':''}${fmtKg(c.kg)} kg</b> <span class="u">${c.ageIsEst?'≈ ':''}${fmtAge(c.months)}</span></span><span class="stepno">Schritt ${n} von 6</span></div>`;};
+const doseKey=()=>({2:'fent',4:hyp,5:'epi'})[cur];
+
+function doseInfo(m,pk,kg){
+  const t=total(m,pk,kg),eff=t/kg;
+  return {t, note:m.round&&Math.abs(eff-pk)>0.05?`aufgerundet, entspricht ${nf(eff,1)} ${m.unit}/kg`:''};
+}
+function doseStep(key){
+  const m=MEDS[key], kg=calc().kg, n=m.opts.length;
+  const i=sel[key]!=null&&m.opts.includes(sel[key])?m.opts.indexOf(sel[key]):0;
+  const ticks=m.opts.map((pk,j)=>`<span style="left:${n>1?j/(n-1)*100:0}%">${nf(pk,2)}</span>`).join('');
+  return `${sumBar(cur)}<h2 class="q"><span class="dot" style="background:${m.col}"></span>${m.role}: ${m.name}</h2><p class="range"><b>${nf(m.from,2)} bis ${nf(m.to,2)} ${m.unit}/kg KG</b>${m.round?' · auf '+m.round+' '+m.unit+' aufgerundet':''}</p>
+  <div class="dose" id="dose"></div>
+  <div class="sl" style="--c:${m.col}"><input type="range" id="sl" min="0" max="${n-1}" step="1" value="${i}" aria-label="Dosis pro kg"><div class="ticks">${ticks}</div><div class="tunit">${m.unit}/kg</div></div>
+  ${m.skippable?'<button type="button" class="skip" data-pk="0">Nicht geben</button>':''}
+  <div class="btns"><button type="button" class="back" data-back>Zurück</button><button type="button" class="go" id="take">Übernehmen</button></div>`;
+}
+function updDose(){
+  const key=doseKey(), m=MEDS[key], kg=calc().kg, pk=m.opts[+$('sl').value], d=doseInfo(m,pk,kg);
+  $('sl').style.setProperty('--p',(m.opts.length>1?$('sl').value/(m.opts.length-1)*100:0)+'%');
+  $('dose').innerHTML=`<span class="dt">${nf(pk,2)} <small>${m.unit}/kg KG</small></span>`;
+}
+function hypStep(){
+  const b=k=>{const m=MEDS[k];return `<button type="button" class="opt big${hyp===k?' sel':''}" data-hyp="${k}"><span class="pk">${m.name}</span><span class="eff">${nf(m.from,2)} bis ${nf(m.to,2)} ${m.unit}/kg KG</span></button>`;};
+  return `${sumBar(3)}<h2 class="q">Narkotikum wählen</h2><div class="opts">${b('prop')}${b('esk')}</div><div class="btns one"><button type="button" class="back" data-back>Zurück</button></div>`;
+}
+const SYR_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14h11v4H4zM15 16h4M19 13v6M4 14v4M7 14v4M10 14v4M8 14V6M6 6h4M8 3v3"/></svg>';
+const TANK=['fent','roc','epi'];
+let airHtml='';
+const MINI='<svg viewBox="0 6 336 180"><g fill="none" stroke="currentColor" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"><path d="M14 150h38"/><rect x="52" y="140" width="40" height="20" rx="4"/><path d="M72 150l18-26"/><path d="M72 140V104"/><path d="M92 150h20"/><rect x="112" y="128" width="160" height="44" rx="6"/><rect x="112" y="128" width="112" height="44" rx="6" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="M224 129v42"/><path d="M272 118v64"/><path d="M224 150h86"/><path d="M310 132v36"/><rect x="62" y="40" width="20" height="64" rx="4"/><rect x="62" y="78" width="20" height="26" rx="3" fill="currentColor" fill-opacity=".35" stroke="none"/><path d="M72 78V14"/><path d="M60 14h24"/></g></svg>';
+function summary(){
+  const c=calc(), kg=c.kg, keys=['fent',hyp,'roc','epi'];
+  const rows=keys.map(k=>{const m=MEDS[k],pk=m.fixed??sel[k];
+    if(!pk) return `<div class="row off med" style="--c:${m.col}"><span class="n">${m.name}</span><span class="r">nicht gegeben</span><span class="v">–</span></div>`;
+    const t=total(m,pk,kg),ml=t/m.conc,on=showMl[k];
+    return `<button type="button" class="row med" style="--c:${m.col}" data-row="${k}">${TANK.includes(k)?`<span class="mini" aria-hidden="true">${MINI}</span>`:''}<span class="n">${m.name} <span class="pkg">${nf(pk,2)} ${m.unit}/kg${m.round&&Math.abs(t/kg-pk)>0.05?' ↑':''}</span></span><span class="r">${m.syr}</span><span class="v">${on?fmtMl(ml):nf(t,1)+' '+m.unit}</span></button>`;}).join('');
+  const l=lmaFor(kg), tb=tube(c.months);
+  airHtml=`  <h2>Atemweg</h2>
+  <div class="air">
+    <div><span class="k">Tubus mit Cuff</span><b>${nf(tb,1).includes(',')?nf(tb,1):nf(tb,1)+',0'}</b> <span class="u">mm ID</span><small>${c.ageIsEst?'aus geschätztem Alter':'Alter/4 + 3,5'}</small></div>
+    <div><span class="k">Larynxmaske</span><b>Gr. ${l[1]}</b> <span class="lma" style="background:${l[4]}"></span><small>${l[3]} · i-gel ${l[2]}</small></div>
+  </div>
+  <p class="hint" style="text-align:left"><span class="tag est">Annahme, prüfen</span> Tubus mit Cuff: unter 1 J 3,0, 1–2 J 3,5, danach Alter/4 + 3,5. Larynxmaske nach i-gel-Gewichtsklassen.</p>`;
+  const allMl=keys.filter(k=>MEDS[k].fixed??sel[k]).every(k=>showMl[k]);
+  return `${sumBar(6)}
+  <div class="listhead"><button type="button" class="tank air-b" id="airb" aria-label="Atemweg anzeigen">Atemweg</button><button type="button" class="tank" id="tank" aria-label="Spritzentankstelle anzeigen">${SYR_ICON}</button><div class="seg" role="group" aria-label="Anzeige"><button type="button" data-all="0" aria-pressed="${!allMl}">Dosis</button><button type="button" data-all="1" aria-pressed="${allMl}">ml</button></div></div>
+  <div class="rows meds">${rows}</div>
+  <div class="btns"><button type="button" class="back" data-back>Zurück</button><button type="button" class="go" id="restart">Neue Eingabe</button></div>`;
+}
+function show(n){
+  cur=n; $('v1').hidden=n!==1; $('vS').hidden=n===1;
+  if(n===1){render1();}
+  else { $('vS').innerHTML=n===3?hypStep():n===6?summary():doseStep(doseKey()); if($('sl'))updDose(); }
+  $('vS').classList.toggle('fin',n===6);
+  window.scrollTo({top:0});
+}
+$('vS').addEventListener('input',e=>{if(e.target.id==='sl')updDose();});
+$('vS').addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t)return;
+  if(t.hasAttribute('data-back')){show(cur-1);return;}
+  if(t.id==='restart'){restart();return;}
+  if(t.id==='airb'){openModal(airHtml,'Schließen');return;}
+  if(t.id==='tank'){openModal($('tankTpl').innerHTML.replace('<span id="tankSvgSlot"></span>',$('syrSvg').innerHTML),'Schließen');return;}
+  if(t.id==='take'){const m=MEDS[doseKey()];sel[doseKey()]=m.opts[+$('sl').value];show(cur+1);return;}
+  if(t.dataset.hyp){hyp=t.dataset.hyp; show(4);return;}
+  if(t.dataset.pk!=null){sel[doseKey()]=+t.dataset.pk; show(cur+1); return;}
+  if(t.dataset.row){showMl[t.dataset.row]=!showMl[t.dataset.row]; show(6); return;}
+  if(t.dataset.all!=null){for(const k of Object.keys(MEDS))showMl[k]=t.dataset.all==='1'; show(6);}
+});
+
+/* ===== Schritt 1: Bedienung ===== */
+const PRE=[['Neugeb.',0],['3 Mo',3],['6 Mo',6],['1 J',12],['2 J',24],['3 J',36],['4 J',48],['6 J',72],['8 J',96],['10 J',120],['12 J',144]];
+$('presets').innerHTML=PRE.map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+$('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.age=PRE[+b.dataset.i][1];st.kg=null;render1();});
+$('slAge').max=AGES.length-1; $('slKg').max=KGS.length-1;
+$('tAge').innerHTML=[[0,'0'],[12,'1 J'],[nearest(AGES,72),'6 J'],[AGES.length-1,'14 J']].map(([i,t])=>`<span style="left:${i/(AGES.length-1)*100}%">${t}</span>`).join('');
+$('tKg').innerHTML=[5,10,15,20,25,30,40].map(k=>`<button type="button" data-kg="${k}">${k}</button>`).join('')+'<span>kg</span>';
+$('tKg').addEventListener('click',e=>{const b=e.target.closest('[data-kg]');if(!b)return;st.kg=+b.dataset.kg;st.age=null;render1();});
+$('slAge').addEventListener('input',e=>{st.age=AGES[+e.target.value];st.kg=null;render1();});
+$('slKg').addEventListener('input',e=>{st.kg=KGS[+e.target.value];st.age=null;render1();});
+$('ok').addEventListener('click',()=>{if(calc().kg!=null)show(2);});
+/* ± verstellt unter 10 kg um 0,5 kg, ab 10 kg um 1 kg */
+function stepKg(d){const c=calc();st.age=null;if(c.kg==null){st.kg=2;render1();return;}const k=Math.round(c.kg*2)/2;let n;
+  if(d>0)n=k<10?k+0.5:Math.floor(k)+1; else n=k<=10?k-0.5:Math.ceil(k)-1;
+  st.kg=Math.max(2,Math.min(60,n));render1();}
+$('kgMinus').addEventListener('click',()=>stepKg(-1));$('kgPlus').addEventListener('click',()=>stepKg(1));
+/* Punkte unter der Schnellwahl zeigen, dass man seitlich wischen kann */
+const pr=$('presets');
+function dots(){const n=Math.max(1,Math.ceil(pr.scrollWidth/pr.clientWidth-0.05));const a=Math.min(n-1,Math.round(pr.scrollLeft/Math.max(1,pr.scrollWidth-pr.clientWidth)*(n-1)));
+  $('dots').innerHTML=n>1?Array.from({length:n},(_,i)=>`<i class="${i===a?'on':''}"></i>`).join(''):'';
+  pr.parentElement.classList.toggle('more',pr.scrollLeft<pr.scrollWidth-pr.clientWidth-4);pr.parentElement.classList.toggle('less',pr.scrollLeft>4);}
+pr.addEventListener('scroll',dots,{passive:true});
+const roDots=new ResizeObserver(dots);roDots.observe(pr);
+function restart(){st.age=null;st.kg=null;sel={};hyp=null;showMl={};for(const id of ['slAge','slKg'])setSl($(id),0,2);show(1);}
+$('reset').addEventListener('click',restart);
+
+/* Antippen irgendwo im Regler springt direkt zu dieser Stelle */
+document.addEventListener('pointerdown',e=>{const el=e.target;if(!(el instanceof HTMLInputElement)||el.type!=='range')return;
+  const r=el.getBoundingClientRect(),half=22,x=Math.min(Math.max(e.clientX-r.left-half,0),r.width-2*half);
+  const max=+el.max,min=+el.min,v=Math.round(min+x/(r.width-2*half)*(max-min));
+  if(String(v)!==el.value){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}
+},{capture:true});
+
+/* Hinweis beim Start (einmal pro App-Start bestätigen) */
+const modal=$('modal');
+function openModal(html,btn){$('mbody').innerHTML=html;$('mok').textContent=btn||'Verstanden';modal.hidden=false;$('mok').focus();}
+$('mok').addEventListener('click',()=>{modal.hidden=true;try{sessionStorage.setItem('hinweisOk','1');}catch(e){}});
+let seen=false;try{seen=sessionStorage.getItem('hinweisOk')==='1';}catch(e){}
+if(!seen)openModal($('hinweisTpl').innerHTML);
+
+show(1);
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}
+}
+</script>
+</body>
+</html>
